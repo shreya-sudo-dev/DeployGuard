@@ -1,3 +1,6 @@
+import { randomBytes } from 'node:crypto';
+import { requireSession } from './middleware/session.js';
+import { createAuthRouter } from './routes/authRoutes.js';
 import cors from 'cors';
 import express from 'express';
 import { projectRouter } from './routes/projectRoutes.js';
@@ -6,7 +9,7 @@ import { dashboardRouter } from './routes/dashboardRoutes.js';
 
 const APPLICATION_NAME = 'DeployGuard';
 
-export function createApp({ clientUrl, isDatabaseConnected }) {
+export function createApp({ clientUrl, isDatabaseConnected, signingKey = randomBytes(32) }) {
   const app = express();
 
   app.use(cors({
@@ -25,9 +28,12 @@ export function createApp({ clientUrl, isDatabaseConnected }) {
     });
   });
 
-  app.use('/api/projects', projectRouter);
-  app.use('/api/assessments', assessmentRouter);
-  app.use('/api/dashboard', dashboardRouter);
+  // A fresh key per app keeps local development free of shared secrets.
+  const authenticate = requireSession(signingKey);
+  app.use('/api/auth', createAuthRouter(signingKey, authenticate));
+  app.use('/api/projects', authenticate, projectRouter);
+  app.use('/api/assessments', authenticate, assessmentRouter);
+  app.use('/api/dashboard', authenticate, dashboardRouter);
 
   app.use((req, res) => {
     res.status(404).json({ error: 'Not Found' });

@@ -7,7 +7,7 @@ import { Project } from '../src/models/Project.js';
 import { Assessment } from '../src/models/Assessment.js';
 
 const dbName = 'deployguard_api_test_' + randomUUID().replaceAll('-', '');
-const api = request(
+const api = request.agent(
   createApp({
     clientUrl: 'http://localhost:5173',
     isDatabaseConnected: () => mongoose.connection.readyState === 1,
@@ -27,6 +27,11 @@ const inputs = {
 await mongoose.connect('mongodb://127.0.0.1:27017/' + dbName, { serverSelectionTimeoutMS: 5000 });
 try {
   await Promise.all([Project.init(), Assessment.init()]);
+  const registration = await api
+    .post('/api/auth/register')
+    .send({ name: 'Tester', email: 'tester@example.test', password: randomUUID() })
+    .expect(201);
+  api.set('Authorization', 'Bearer ' + registration.body.token);
   const project = await api.post('/api/projects').send({ name: 'Checkout' }).expect(201);
   const projectId = project.body._id;
   const release = { projectId, version: 'v2.4.0', inputs };

@@ -20,14 +20,15 @@ function created(res, record) {
 }
 
 export async function createAssessment(req, res) {
-  const record = await Assessment.record(req.body);
+  const record = await Assessment.record(req.body, req.user._id);
   if (!record) return res.status(404).json({ error: 'Project not found' });
   return created(res, record);
 }
 
 export async function listAssessments(req, res) {
   const { projectId, page, limit } = historyQuery.parse(req.query);
-  const filter = projectId ? { projectId } : {};
+  const filter = { ownerId: req.user._id };
+  if (projectId) filter.projectId = projectId;
   const [items, total] = await Promise.all([
     Assessment.find(filter)
       .sort({ createdAt: -1, _id: -1 })
@@ -40,25 +41,26 @@ export async function listAssessments(req, res) {
 }
 
 export async function getAssessment(req, res) {
-  const record = await Assessment.findById(req.params.id);
+  const record = await Assessment.findOne({ _id: req.params.id, ownerId: req.user._id });
   if (!record) return res.status(404).json({ error: 'Assessment not found' });
   res.json(record);
 }
 
 export async function reassess(req, res) {
-  const record = await Assessment.reassess(req.params.id, req.body);
+  const record = await Assessment.reassess(req.params.id, req.body, req.user._id);
   if (!record) return res.status(404).json({ error: 'Assessment or project not found' });
   return created(res, record);
 }
 
 // Compare only with the recorded parent. A positive reduction means the score fell.
 export async function compareAssessment(req, res) {
-  const current = await Assessment.findById(req.params.id);
+  const current = await Assessment.findOne({ _id: req.params.id, ownerId: req.user._id });
   if (!current) return res.status(404).json({ error: 'Assessment not found' });
   if (!current.previousAssessmentId) {
     return res.status(409).json({ error: 'This assessment has no previous assessment' });
   }
   const previous = await Assessment.findOne({
+    ownerId: req.user._id,
     _id: current.previousAssessmentId,
     projectId: current.projectId,
     version: current.version,

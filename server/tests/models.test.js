@@ -17,7 +17,10 @@ const release = { projectId: '507f1f77bcf86cd799439011', version: 'v2.4.0', inpu
 
 describe('Project data', () => {
   it('trims names and fills optional fields', async () => {
-    const project = new Project(projectSchema.parse({ name: '  Checkout  ' }));
+    const project = new Project({
+      ownerId: release.projectId,
+      ...projectSchema.parse({ name: '  Checkout  ' }),
+    });
     await project.validate();
     expect(project.toObject()).toMatchObject({
       name: 'Checkout',
@@ -70,6 +73,7 @@ describe('Assessment data', () => {
 
   it('computes the full result during validation even when given a forged score', async () => {
     const snapshot = new Assessment({
+      ownerId: release.projectId,
       ...release,
       result: { riskScore: 0 },
       policyVersion: 'wrong',

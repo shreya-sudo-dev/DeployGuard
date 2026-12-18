@@ -17,6 +17,6 @@ Risk levels and decisions use the latest assessment by createdAt, with descendin
 
 A release that goes from 85 HOLD to 45 REVIEW contributes two assessments, one reassessment, one release, one REVIEW and zero current holds. Both records remain available through the assessments API.
 
-This design treats a version label within a project as one release, including multiple submissions or environment changes. Distinct labels are case sensitive. Use different version labels if deployments must count separately. The summary includes all historical versions, not just the newest version of each project. The app currently assumes one local workspace. Scope both queries by authenticated ownership before supporting multiple users.
+This design treats a version label within a project as one release, including multiple submissions or environment changes. Distinct labels are case sensitive. Use different version labels if deployments must count separately. The summary includes all historical versions, not just the newest version of each project. Both queries use the signed-in account. See [Authentication](AUTH.md).
 
 Run npm test and node scripts/checkDashboard.js from the server folder. The latter uses and removes a unique test database on 127.0.0.1 port 27017.

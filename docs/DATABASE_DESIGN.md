@@ -1,8 +1,8 @@
 # DeployGuard database design
 
-## Why two collections?
+## How the collections relate
 
-A project groups releases. An assessment is a snapshot of one evaluation. Keeping assessments separately lets the dashboard page through history without loading a growing array inside every project. One project can have many releases and one release can have multiple assessments.
+Each user owns projects and assessments through an immutable ownerId. See [Authentication](AUTH.md) for the account lifecycle. A project groups releases. An assessment is a snapshot of one evaluation. Keeping assessments separately lets the dashboard page through history without loading a growing array inside every project. One project can have many releases and one release can have multiple assessments.
 
 ## Projects
 
@@ -32,9 +32,9 @@ The model stores the computed result so a future policy change will not silently
 
 ## Write contract for the API
 
-1. Call `Assessment.record(body)` with the project ID as a 24-character hexadecimal string, a release version and all seven inputs. The method validates the request before Mongoose can convert input types, then checks the project exists.
+1. Call `Assessment.record(body, ownerId)` with the project ID as a 24-character hexadecimal string, a release version and all seven inputs. The method validates the request before Mongoose can convert input types, then checks the project exists.
 2. A new document calculates its result through `assessDeployment` during validation. Clients cannot supply a score, decision, policy version or parent ID.
-3. Call `Assessment.reassess(parentId, { inputs })` with the previous ID as a string and a complete replacement set of inputs. It copies the stored version and project ID, links the parent and inserts a fresh snapshot. Multiple revisions can reference the same original.
+3. Call `Assessment.reassess(parentId, { inputs }, ownerId)` with the previous ID as a string and a complete replacement set of inputs. It copies the stored version and project ID, links the parent and inserts a fresh snapshot. Multiple revisions can reference the same original.
 4. Both methods return the saved document or null for a missing reference. The API should map these to 201 or 404 and handle Zod input errors as 400. Unexpected errors should go to centralized error handling.
 
 ### First assessment request
@@ -59,11 +59,10 @@ Use a real project ID when integrating the routes. The example scores 85 with HO
 
 ## Indexes and limits
 
-- Project lists sort by createdAt and _id descending. Assessment history uses projectId followed by createdAt and _id descending. A separate previousAssessmentId index supports finding revisions.
+- Both list indexes start with ownerId. Project lists sort by createdAt and _id descending. Assessment history uses projectId followed by createdAt and _id descending. A separate previousAssessmentId index supports finding revisions.
 - Existing document edits through save are rejected. Direct query updates, bulk writes and database access can bypass document validation. Keep HTTP assessment routes append-only and use the two model methods above.
 - MongoDB references do not enforce foreign keys. Do not add project deletion without defining what happens to history.
-- This phase assumes one local workspace. Before multi-user access, add an owner reference, migrate sample data and check ownership on every project and assessment operation. Derive identity from authentication. Clients cannot supply ownerId.
-- These files define data contracts. HTTP endpoints and authentication are separate work.
+- Controllers derive ownerId from the signed-in user. Clients cannot set it. Older records without an owner remain hidden.
 
 ## Verification
 

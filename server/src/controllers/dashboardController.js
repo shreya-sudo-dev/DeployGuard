@@ -63,10 +63,13 @@ export async function getDashboardSummary(req, res) {
 
   // Mongoose does not cast aggregation filters automatically.
   const id = parsed.data.projectId ? new Types.ObjectId(parsed.data.projectId) : null;
-  const totalProjects = await Project.countDocuments(id ? { _id: id } : {});
+  const ownerId = req.user._id;
+  const totalProjects = await Project.countDocuments(id ? { ownerId, _id: id } : { ownerId });
   if (id && !totalProjects) return res.status(404).json({ error: 'Project not found' });
 
-  const [summary] = await Assessment.aggregate(summaryPipeline(id ? { projectId: id } : {}));
+  const [summary] = await Assessment.aggregate(
+    summaryPipeline(id ? { ownerId, projectId: id } : { ownerId }),
+  );
   const totals = summary.totals[0];
   res.json({
     totalProjects,

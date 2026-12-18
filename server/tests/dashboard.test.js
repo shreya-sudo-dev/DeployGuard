@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import request from 'supertest';
-import { createApp } from '../src/app.js';
+import { ownerId, signedClient } from './signedClient.js';
 import { Project } from '../src/models/Project.js';
 import { Assessment } from '../src/models/Assessment.js';
 
-const app = createApp({ clientUrl: 'http://localhost:5173', isDatabaseConnected: () => true });
+const api = signedClient();
 const url = '/api/dashboard/summary';
 const projectId = '507f1f77bcf86cd799439011';
 const empty = { totals: [], levels: [], decisions: [], recent: [] };
@@ -14,19 +13,17 @@ describe('Dashboard summary', () => {
   it.each(['projectId=bad', 'projectId=', 'other=1', 'projectId=a&projectId=b'])(
     'rejects invalid query %s',
     async (query) => {
-      await request(app)
-        .get(url + '?' + query)
-        .expect(400);
+      await api.get(url + '?' + query).expect(400);
     },
   );
   it('returns 404 when the project does not exist', async () => {
     vi.spyOn(Project, 'countDocuments').mockResolvedValue(0);
-    await request(app).get(url).query({ projectId }).expect(404);
+    await api.get(url).query({ projectId }).expect(404);
   });
   it('distinguishes no assessments from a zero risk release', async () => {
     vi.spyOn(Project, 'countDocuments').mockResolvedValue(2);
     vi.spyOn(Assessment, 'aggregate').mockResolvedValue([empty]);
-    const { body } = await request(app).get(url).expect(200);
+    const { body } = await api.get(url).expect(200);
     expect(body).toEqual({
       totalProjects: 2,
       totalAssessments: 0,
@@ -43,16 +40,16 @@ describe('Dashboard summary', () => {
     vi.spyOn(Assessment, 'aggregate').mockResolvedValue([
       { ...empty, totals: [{ assessments: 1, reassessments: 0, releases: 1, average: 0 }] },
     ]);
-    const { body } = await request(app).get(url).expect(200);
+    const { body } = await api.get(url).expect(200);
     expect(body.averageRiskScore).toBe(0);
   });
   it('filters using the same project ID for both collections', async () => {
     const projects = vi.spyOn(Project, 'countDocuments').mockResolvedValue(1);
     const aggregate = vi.spyOn(Assessment, 'aggregate').mockResolvedValue([empty]);
-    await request(app).get(url).query({ projectId }).expect(200);
+    await api.get(url).query({ projectId }).expect(200);
     const id = projects.mock.calls[0][0]._id;
     expect(id.toHexString()).toBe(projectId);
-    expect(aggregate.mock.calls[0][0][0]).toEqual({ $match: { projectId: id } });
+    expect(aggregate.mock.calls[0][0][0]).toEqual({ $match: { ownerId, projectId: id } });
   });
   it('separates the decision from the score band and rounds the average', async () => {
     vi.spyOn(Project, 'countDocuments').mockResolvedValue(1);
@@ -67,7 +64,7 @@ describe('Dashboard summary', () => {
         recent: [{ version: 'v2' }],
       },
     ]);
-    const { body } = await request(app).get(url).expect(200);
+    const { body } = await api.get(url).expect(200);
     expect(body).toMatchObject({
       totalAssessments: 4,
       totalReassessments: 1,
@@ -81,6 +78,6 @@ describe('Dashboard summary', () => {
   it('does not leak database errors', async () => {
     vi.spyOn(Project, 'countDocuments').mockResolvedValue(1);
     vi.spyOn(Assessment, 'aggregate').mockRejectedValue(new Error('Database details'));
-    await request(app).get(url).expect(500, { error: 'Internal server error' });
+    await api.get(url).expect(500, { error: 'Internal server error' });
   });
 });

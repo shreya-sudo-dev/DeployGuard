@@ -18,7 +18,7 @@ export async function createProject(req, res) {
   const parsed = projectSchema.safeParse(req.body);
   if (!parsed.success) return invalidBody(res, parsed.error);
 
-  const project = await Project.create(parsed.data);
+  const project = await Project.create({ ...parsed.data, ownerId: req.user._id });
   res
     .location('/api/projects/' + project._id)
     .status(201)
@@ -26,12 +26,14 @@ export async function createProject(req, res) {
 }
 
 export async function listProjects(req, res) {
-  const projects = await Project.find({}).sort({ createdAt: -1, _id: -1 }).lean();
+  const projects = await Project.find({ ownerId: req.user._id })
+    .sort({ createdAt: -1, _id: -1 })
+    .lean();
   res.json(projects);
 }
 
 export async function getProject(req, res) {
-  const project = await Project.findById(req.params.id);
+  const project = await Project.findOne({ _id: req.params.id, ownerId: req.user._id });
   return sendProject(res, project);
 }
 
@@ -39,8 +41,8 @@ export async function updateProject(req, res) {
   const parsed = projectUpdateSchema.safeParse(req.body);
   if (!parsed.success) return invalidBody(res, parsed.error);
 
-  const project = await Project.findByIdAndUpdate(
-    req.params.id,
+  const project = await Project.findOneAndUpdate(
+    { _id: req.params.id, ownerId: req.user._id },
     { $set: parsed.data },
     { returnDocument: 'after', runValidators: true },
   );

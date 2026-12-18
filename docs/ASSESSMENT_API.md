@@ -1,6 +1,6 @@
 # Assessments and revisions
 
-These endpoints use one local workspace. Authentication and ownership checks are still pending. Use fictional data and keep access local.
+Send the bearer token described in [Authentication](AUTH.md). All queries use the signed-in account.
 
 | Method | Path                            | Successful response                                                      |
 | ------ | ------------------------------- | ------------------------------------------------------------------------ |

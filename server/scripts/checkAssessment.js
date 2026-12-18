@@ -21,15 +21,23 @@ const inputs = {
 await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
 try {
   await Promise.all([Project.init(), Assessment.init()]);
-  const project = await Project.create(projectSchema.parse({ name: 'Checkout API' }));
+  const ownerId = new mongoose.Types.ObjectId();
+  const project = await Project.create({
+    ownerId,
+    ...projectSchema.parse({ name: 'Checkout API' }),
+  });
   const release = { projectId: project.id, version: 'v2.4.0', inputs };
   const unknown = new mongoose.Types.ObjectId().toString();
-  assert.equal(await Assessment.record({ ...release, projectId: unknown }), null);
-  assert.equal(await Assessment.reassess(unknown, { inputs }), null);
-  const original = await Assessment.record(release);
-  const revised = await Assessment.reassess(original.id, {
-    inputs: { ...inputs, rollbackPlan: true, codeReview: true },
-  });
+  assert.equal(await Assessment.record({ ...release, projectId: unknown }, ownerId), null);
+  assert.equal(await Assessment.reassess(unknown, { inputs }, ownerId), null);
+  const original = await Assessment.record(release, ownerId);
+  const revised = await Assessment.reassess(
+    original.id,
+    {
+      inputs: { ...inputs, rollbackPlan: true, codeReview: true },
+    },
+    ownerId,
+  );
   const before = await Assessment.findById(original.id).lean();
   const after = await Assessment.findById(revised.id).lean();
   assert.equal(await Assessment.countDocuments({ projectId: project.id }), 2);
