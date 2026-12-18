@@ -1,5 +1,6 @@
 import cors from 'cors';
 import express from 'express';
+import { projectRouter } from './routes/projectRoutes.js';
 
 const APPLICATION_NAME = 'DeployGuard';
 
@@ -21,6 +22,8 @@ export function createApp({ clientUrl, isDatabaseConnected }) {
       uptime: process.uptime(),
     });
   });
+
+  app.use('/api/projects', projectRouter);
 
   app.use((req, res) => {
     res.status(404).json({ error: 'Not Found' });
