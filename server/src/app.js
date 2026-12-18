@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import { projectRouter } from './routes/projectRoutes.js';
+import { assessmentRouter } from './routes/assessmentRoutes.js';
 
 const APPLICATION_NAME = 'DeployGuard';
 
@@ -24,6 +25,7 @@ export function createApp({ clientUrl, isDatabaseConnected }) {
   });
 
   app.use('/api/projects', projectRouter);
+  app.use('/api/assessments', assessmentRouter);
 
   app.use((req, res) => {
     res.status(404).json({ error: 'Not Found' });
