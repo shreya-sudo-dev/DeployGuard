@@ -26,3 +26,5 @@ npm-debug.log*
 # Operating system files
 .DS_Store
 Thumbs.db
+# CodeZero local workspace
+.code0/
