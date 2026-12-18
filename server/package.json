@@ -1,0 +1,14 @@
+{
+  "name": "deployguard-server",
+  "version": "1.0.0",
+  "description": "Backend API for deployment risk assessment and release management",
+  "main": "src/server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "private": true
+}
